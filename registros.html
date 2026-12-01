@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro Ficha Médica - QR Salvando Vidas</title>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f4f6; margin: 0; padding: 15px; }
+    .qr-app-container { max-width: 550px; margin: 10px auto; background: #fff; color: #222; padding: 25px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    h2 { text-align: center; color: #d32f2f; margin-top: 0; font-size: 24px; }
+    p.subtitulo { text-align: center; color: #666; font-size: 14px; margin-bottom: 20px; }
+    .qr-field { margin-bottom: 15px; }
+    .qr-field label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 14px; }
+    .qr-field input, .qr-field select, .qr-field textarea { width: 100%; padding: 11px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; box-sizing: border-box; }
+    .qr-privacy { background: #f9f9f9; padding: 12px; border-radius: 8px; border-left: 4px solid #d32f2f; font-size: 13px; margin: 15px 0; display: flex; align-items: flex-start; gap: 10px; }
+    .qr-privacy input { margin-top: 3px; transform: scale(1.2); }
+    .btn-generar { width: 100%; background: #d32f2f; color: #fff; border: none; padding: 15px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; }
+    #resultado-qr { display: none; text-align: center; margin-top: 10px; }
+    .sticker-imprimible { border: 3px dashed #d32f2f; border-radius: 14px; padding: 20px; background: #fff; max-width: 300px; margin: 0 auto 20px auto; }
+    .sticker-header { background: #d32f2f; color: #fff; font-weight: bold; padding: 8px; border-radius: 6px; font-size: 14px; margin-bottom: 12px; }
+    #qrcode { display: flex; justify-content: center; margin: 10px 0; }
+    #qrcode img { width: 200px !important; height: 200px !important; }
+    .sticker-footer { font-size: 13px; font-weight: bold; color: #333; margin-top: 10px; }
+    .sticker-id { font-size: 11px; color: #777; margin-top: 4px; }
+    .estado-nube { font-size: 13px; padding: 10px; border-radius: 8px; margin-bottom: 15px; background: #fff3cd; color: #856404; }
+    .acciones-qr { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .btn-accion { padding: 12px 18px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .btn-imprimir { background: #222; color: #fff; }
+    .btn-descargar { background: #1976d2; color: #fff; }
+    @media print {
+      body * { visibility: hidden; }
+      #area-impresion, #area-impresion * { visibility: visible; }
+      #area-impresion { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+    }
+  </style>
+</head>
+<body>
+<div class="qr-app-container">
+  <div id="formulario-registro">
+    <h2>🏍️ Registro Ficha Médica QR</h2>
+    <p class="subtitulo">Completa tus datos vitales para generar tu código QR único de emergencia.</p>
+    <form id="form-moto" onsubmit="procesarRegistro(event)">
+      <div class="qr-field"><label>Nombre completo del motociclista *</label><input type="text" id="reg-nombre" required></div>
+      <div class="qr-field">
+        <label>Tipo de sangre *</label>
+        <select id="reg-sangre" required>
+          <option value="">Selecciona...</option>
+          <option value="O+">O+</option><option value="O-">O-</option>
+          <option value="A+">A+</option><option value="A-">A-</option>
+          <option value="B+">B+</option><option value="B-">B-</option>
+          <option value="AB+">AB+</option><option value="AB-">AB-</option>
+        </select>
+      </div>
+      <div class="qr-field"><label>Alergias *</label><input type="text" id="reg-alergias" placeholder="Ej. Penicilina / Ninguna" required></div>
+      <div class="qr-field"><label>Enfermedades crónicas o medicamentos</label><textarea id="reg-condiciones" rows="2"></textarea></div>
+      <div class="qr-field"><label>Número de Seguro Social / Póliza Médica</label><input type="text" id="reg-seguro"></div>
+      <div class="qr-field"><label>Nombre del Contacto de Emergencia *</label><input type="text" id="reg-contacto-nombre" required></div>
+      <div class="qr-field"><label>WhatsApp de Emergencia (10 dígitos) *</label><input type="tel" id="reg-contacto-tel" placeholder="4491234567" required></div>
+      <div class="qr-privacy">
+        <input type="checkbox" id="reg-privacidad" required>
+        <label for="reg-privacidad" style="font-weight: normal; margin: 0;">Acepto el <strong>Aviso de Privacidad</strong> y autorizo mostrar mis datos médicos al escanear mi QR en caso de emergencia.</label>
+      </div>
+      <button type="submit" class="btn-generar">GENERAR MI CÓDIGO QR ÚNICO</button>
+    </form>
+  </div>
+
+  <div id="resultado-qr">
+    <h2>✅ ¡Tu QR está listo!</h2>
+    <div id="estado-nube" class="estado-nube">⏳ Guardando en la nube...</div>
+    <div id="area-impresion" class="sticker-imprimible">
+      <div class="sticker-header">🚨 EN CASO DE ACCIDENTE ESCANEA</div>
+      <div id="qrcode"></div>
+      <div class="sticker-footer" id="sticker-nombre">MOTOCICLISTA</div>
+      <div class="sticker-id" id="sticker-id">ID: ---</div>
+    </div>
+    <div class="acciones-qr">
+      <button type="button" class="btn-accion btn-imprimir" onclick="window.print()">🖨️ Imprimir Calcomanía</button>
+      <button type="button" class="btn-accion btn-descargar" onclick="descargarQR()">⬇️ Descargar Imagen QR</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ⚠️ PEGA AQUÍ TU CONFIGURACIÓN REAL DE FIREBASE
+  const firebaseConfig = {
+  apiKey: "AIzaSyAlj7dVqJoweXongFyeV1dRC9Cr4-QwQPU",
+  authDomain: "rational-photon-516314-f5.firebaseapp.com",
+  projectId: "rational-photon-516314-f5",
+  storageBucket: "rational-photon-516314-f5.firebasestorage.app",
+  messagingSenderId: "878053798130",
+  appId: "1:878053798130:web:2aaa2f3f4c3f803652e06b"
+};
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  async function procesarRegistro(e) {
+    e.preventDefault();
+    const randomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const userId = `MOTO-${Date.now().toString().slice(-4)}-${randomCode}`;
+
+    const datosUsuario = {
+      id: userId,
+      nombre: document.getElementById('reg-nombre').value.trim(),
+      sangre: document.getElementById('reg-sangre').value,
+      alergias: document.getElementById('reg-alergias').value.trim(),
+      condiciones: document.getElementById('reg-condiciones').value.trim() || 'Ninguna',
+      seguro: document.getElementById('reg-seguro').value.trim() || 'No especificado',
+      contactoNombre: document.getElementById('reg-contacto-nombre').value.trim(),
+      contactoTel: '52' + document.getElementById('reg-contacto-tel').value.replace(/\D/g, '').slice(-10)
+    };
+
+    // Detecta automáticamente tu dominio de Vercel sin importar cuál sea
+    const dominioActual = window.location.origin;
+    const urlEmergencia = `${dominioActual}/emergencia.html?id=${userId}`;
+    
+    const qr = qrcode(0, 'M');
+    qr.addData(urlEmergencia);
+    qr.make();
+    document.getElementById('qrcode').innerHTML = qr.createImgTag(6, 4);
+
+    document.getElementById('sticker-nombre').innerText = datosUsuario.nombre.toUpperCase();
+    document.getElementById('sticker-id').innerText = `ID ÚNICO: ${userId}`;
+    document.getElementById('formulario-registro').style.display = 'none';
+    document.getElementById('resultado-qr').style.display = 'block';
+
+    const estadoBox = document.getElementById('estado-nube');
+    try {
+      await db.collection("fichas_medicas").doc(userId).set(datosUsuario);
+      estadoBox.style.background = "#d4edda";
+      estadoBox.style.color = "#155724";
+      estadoBox.innerText = "✅ Ficha médica guardada correctamente en la nube.";
+    } catch (err) {
+      estadoBox.style.background = "#f8d7da";
+      estadoBox.style.color = "#721c24";
+      estadoBox.innerText = "❌ Error de Firebase: " + err.message;
+    }
+  }
+
+  function descargarQR() {
+    const img = document.querySelector('#qrcode img');
+    if (img) {
+      const link = document.createElement('a');
+      link.href = img.src;
+      link.download = `${document.getElementById('sticker-id').innerText.replace('ID ÚNICO: ', '')}.gif`;
+      link.click();
+    }
+  }
+</script>
+</body>
+</html>
